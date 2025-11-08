@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>My Playlists</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 1rem;
+            margin-top: 40px; /* space for top banner */
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        /* Top animated banner */
+        .animated-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #f15073;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 0.5rem;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .animated-banner .message {
+            display: inline-block;
+            padding: 0 2rem;
+            animation: scroll 12s linear infinite;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* Playlist list styling */
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        a {
+            text-decoration: none;
+            color: #f15073;
+            font-weight: bold;
+            text-shadow: 0 0 5px black, 0 0 4px #0000;
+        }
+
+        /* a:hover {
+            text-decoration: underline;
+        } */
+    </style>
+</head>
+<body>
+
+<!-- Animated top banner -->
+<div class="animated-banner">
+    <span class="message">🎵 New playlist released!</span>
+    <span class="message">🔥 Top hits of the week!</span>
+    <span class="message">⭐ Check your favorite artists!</span>
+</div>
+
+<h1>My Playlists</h1>
+
+<ul>
+    <li th:each="playlist : ${playlists}">
+        <a th:href="@{'/playlist/' + ${playlist.id}}" 
+           th:text="${playlist.name} + ' — Tracks: ' + ${playlist.tracks.total}">Playlist Name — Tracks</a>
+    </li>
+</ul>
+
+</body>
+</html>

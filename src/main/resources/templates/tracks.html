@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Spotify Tracks</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 1rem;
+            margin-top: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        /* Top animated banner */
+        .animated-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #f15073;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 0.5rem;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .animated-banner .message {
+            display: inline-block;
+            padding: 0 2rem;
+            animation: scroll 12s linear infinite;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* Current track player */
+        #current-track {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 0.5rem;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 650px;
+        }
+
+        .album-art-container img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            margin-right: 1rem;
+            transition: transform 0.3s linear;
+        }
+
+        .spinning {
+            animation: spin 10s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        #track-name {
+            font-weight: bold;
+        }
+
+        #track-artist {
+            color: #666;
+            margin-top: 0.2rem;
+        }
+
+        /* Sliders */
+        input[type=range] {
+            width: 100%;
+            max-width: 600px;
+            height: 8px;
+            border-radius: 4px;
+            background: #ccc;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            margin-top: 0.5rem;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f15073;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type=range]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f15073;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        input[type=range]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Playback controls */
+        #controls {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        #controls button {
+            margin: 0 0.25rem;
+            padding: 0.4rem 0.8rem;
+            font-size: 1rem;
+            border-radius: 5px;
+            background-color: #f15073;
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        #controls button:hover {
+            background-color: #f76282;
+        }
+
+        #controls button:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+        }
+
+        /* Track list */
+        .track-list {
+            width: 100%;
+        }
+
+        .track-header, .track-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .track-header {
+            font-weight: bold;
+        }
+
+        .track-item .track-name {
+            flex: 2;
+        }
+
+        .track-item .track-artist {
+            flex: 1;
+            color: #666;
+            margin-left: 1rem;
+        }
+
+        .track-item button {
+            flex: 0;
+            padding: 0.2rem 0.5rem;
+            font-size: 0.9rem;
+            border-radius: 4px;
+        }
+
+        /* Time labels */
+        #current-time, #total-time {
+            font-size: 0.8rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated top banner -->
+    <div class="animated-banner">
+        <span class="message">♫⋆｡♪ ₊˚♬ ﾟ.</span>
+        <span class="message">𝄞⨾🎧ྀི</span>
+        <span class="message">‧₊˚♪𝄞࿐₊˚⊹</span>
+    </div>
+
+    <h1>Tracks</h1>
+
+    <!-- Current track -->
+    <div id="bottom-player">
+        <div id="current-track">
+            <div class="album-art-container">
+                <img id="album-art" src="/default.png" alt="Album Art">
+            </div>
+            <div style="flex: 1;">
+                <div id="track-name">Track Name</div>
+                <div id="track-artist">Artist</div>
+                <div style="display: flex; align-items: center; margin-top: 0.5rem;">
+                    <span id="current-time" style="margin-right: 0.5rem;">0:00</span>
+                    <input type="range" id="progress-slider" min="0" max="100" value="0" style="flex: 1;">
+                    <span id="total-time" style="margin-left: 0.5rem;">0:00</span>
+                </div>
+            </div>
+        </div>
+<!-- Controls -->
+        <div id="controls">
+            <button id="prev">◀◀</button>
+            <button id="play-pause">▶</button>
+            <button id="next">▶▶</button>
+
+            <div id="volume-container" style="display: inline-block; margin-left: 1rem; vertical-align: middle;">
+                <input type="range" id="volume-slider" min="0" max="100" value="40" style="vertical-align: middle;">
+                <span id="volume-label">40%</span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Track list -->
+    <div class="track-list">
+        <div class="track-header">
+            <span class="track-name">Track</span>
+            <span class="track-artist">Artist</span>
+            <span class="track-play">Play</span>
+        </div>
+
+        <div th:each="track : ${tracks}" class="track-item">
+            <span class="track-name" th:text="${track.name}">Track Name</span>
+            <span class="track-artist" th:text="${track.artist}">Artist</span>
+            <button class="track-play" type="button" th:attr="data-uri=${track.uri}" onclick="playTrack(this)">▶︎</button>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+    /*<![CDATA[*/
+    const token = /*[[${accessToken != null ? accessToken : ''}]]*/ '';
+    let player, deviceId, isPaused = true, progressInterval, currentDuration = 0, isDragging = false;
+
+    const albumArt = document.getElementById('album-art');
+    const progressSlider = document.getElementById('progress-slider');
+    const currentTimeLabel = document.getElementById('current-time');
+    const totalTimeLabel = document.getElementById('total-time');
+    const volumeSlider = document.getElementById('volume-slider');
+    const volumeLabel = document.getElementById('volume-label');
+
+    function formatTime(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSec / 60);
+        const seconds = totalSec % 60;
+        return `${minutes}:${seconds.toString().padStart(2,'0')}`;
+    }
+
+    function updateProgressSlider(position, duration) {
+        if (!isDragging) {
+            const percent = Math.min(100, (position / duration) * 100);
+            progressSlider.value = percent;
+            currentTimeLabel.innerText = formatTime(position);
+        }
+        totalTimeLabel.innerText = formatTime(duration);
+    }
+
+    window.onSpotifyWebPlaybackSDKReady = () => {
+        player = new Spotify.Player({
+            name: 'Web Playback SDK Player',
+            getOAuthToken: cb => { cb(token); },
+            volume: 0.4
+        });
+
+        player.addListener('ready', ({ device_id }) => { deviceId = device_id; console.log('Player ready with Device ID', device_id); });
+
+        player.addListener('player_state_changed', state => {
+            if (!state) return;
+            const track = state.track_window.current_track;
+            currentDuration = state.duration;
+            document.getElementById('album-art').src = track.album.images[0]?.url || '';
+            document.getElementById('track-name').innerText = track.name;
+            document.getElementById('track-artist').innerText = track.artists.map(a => a.name).join(', ');
+
+            isPaused = state.paused;
+            document.getElementById('play-pause').innerText = isPaused ? '▶︎' : '❚❚';
+
+            // Spin album art only when playing
+            if (isPaused) albumArt.classList.remove('spinning');
+            else albumArt.classList.add('spinning');
+
+            updateProgressSlider(state.position, currentDuration);
+            if (progressInterval) clearInterval(progressInterval);
+            if (!state.paused) {
+                progressInterval = setInterval(() => { updateProgressSlider(state.position + 1000, currentDuration); }, 1000);
+            }
+        });
+
+        player.connect();
+    };
+
+    function playTrack(button) {
+        const trackUri = button.getAttribute('data-uri');
+        if (!deviceId) { alert("Player not ready yet!"); return; }
+        fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+            method: 'PUT',
+            body: JSON.stringify({ uris: [trackUri] }),
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+        }).then(response => { if (!response.ok) console.error('Failed to play track', response.statusText); })
+          .catch(err => console.error('Error playing track', err));
+    }
+
+    // Controls
+    document.getElementById('play-pause').addEventListener('click', () => { if (deviceId) player.togglePlay(); });
+    document.getElementById('next').addEventListener('click', () => { if (deviceId) player.nextTrack(); });
+    document.getElementById('prev').addEventListener('click', () => { if (deviceId) player.previousTrack(); });
+
+    // Volume
+    volumeSlider.addEventListener('input', () => {
+        const volume = volumeSlider.value / 100;
+        volumeLabel.innerText = `${volumeSlider.value}%`;
+        if (player) player.setVolume(volume).catch(err => console.error('Volume error', err));
+    });
+
+    // Progress slider drag/seek
+    progressSlider.addEventListener('mousedown', () => { isDragging = true; });
+    progressSlider.addEventListener('touchstart', () => { isDragging = true; });
+    progressSlider.addEventListener('mouseup', () => {
+        if (!player || !deviceId) return;
+        isDragging = false;
+        const newPosition = (progressSlider.value / 100) * currentDuration;
+        player.seek(newPosition).catch(err => console.error('Seek error', err));
+    });
+    progressSlider.addEventListener('touchend', () => {
+        if (!player || !deviceId) return;
+        isDragging = false;
+        const newPosition = (progressSlider.value / 100) * currentDuration;
+        player.seek(newPosition).catch(err => console.error('Seek error', err));
+    });
+    progressSlider.addEventListener('input', () => {
+        if (isDragging) {
+            const newTime = (progressSlider.value / 100) * currentDuration;
+            currentTimeLabel.innerText = formatTime(newTime);
+        }
+    });
+    /*]]>*/
+    </script>
+</body>
+</html>

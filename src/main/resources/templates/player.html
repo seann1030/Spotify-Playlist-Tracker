@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Spotify Player</title>
+    <link rel="stylesheet" th:href="@{/css/player.css}">
+    <script src="https://sdk.scdn.co/spotify-player.js"></script>
+</head>
+<body>
+<div class="player-container">
+
+    <!-- Album art spinning disc -->
+    <div class="album-art-container">
+        <img id="album-art" src="" alt="Album Art">
+    </div>
+
+    <!-- Track info -->
+    <div class="track-info">
+        <div id="track-name">Track Name</div>
+        <div id="track-artist">Artist</div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-container">
+        <span id="current-time">0:00</span>
+        <progress id="progress-bar" value="0" max="100"></progress>
+        <span id="duration">0:00</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button id="prev">⏮</button>
+        <button id="play-pause">▶</button>
+        <button id="next">⏭</button>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const token = /*[[${accessToken != null ? accessToken : ''}]]*/ '';
+    /*]]>*/
+
+    let player;
+    let deviceId;
+    let isPaused = true;
+    let progressInterval;
+
+    function formatTime(ms) {
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${minutes}:${seconds.toString().padStart(2,'0')}`;
+    }
+
+    window.onSpotifyWebPlaybackSDKReady = () => {
+        player = new Spotify.Player({
+            name: 'Web Playback SDK Player',
+            getOAuthToken: cb => { cb(token); },
+            volume: 0.4
+        });
+
+        player.addListener('ready', ({ device_id }) => {
+            deviceId = device_id;
+            console.log('Player ready with Device ID', device_id);
+        });
+
+        player.addListener('player_state_changed', state => {
+            if (!state) return;
+            const track = state.track_window.current_track;
+            document.getElementById('album-art').src = track.album.images[0]?.url || '';
+            document.getElementById('track-name').innerText = track.name;
+            document.getElementById('track-artist').innerText = track.artists.map(a => a.name).join(', ');
+            isPaused = state.paused;
+            document.getElementById('play-pause').innerText = isPaused ? '▶' : '⏸';
+
+            document.getElementById('current-time').innerText = formatTime(state.position);
+            document.getElementById('duration').innerText = formatTime(state.duration);
+
+            const percent = (state.position / state.duration) * 100;
+            document.getElementById('progress-bar').value = percent;
+
+            if (progressInterval) clearInterval(progressInterval);
+            if (!state.paused) {
+                progressInterval = setInterval(() => {
+                    const current = state.position + 1000;
+                    document.getElementById('progress-bar').value = (current / state.duration) * 100;
+                    document.getElementById('current-time').innerText = formatTime(current);
+                }, 1000);
+            }
+        });
+
+        player.connect();
+    };
+
+    // Controls
+    document.getElementById('play-pause').addEventListener('click', () => {
+        if (!deviceId) return;
+        player.togglePlay();
+    });
+    document.getElementById('next').addEventListener('click', () => {
+        if (!deviceId) return;
+        player.nextTrack();
+    });
+    document.getElementById('prev').addEventListener('click', () => {
+        if (!deviceId) return;
+        player.previousTrack();
+    });
+</script>
+</body>
+</html>
